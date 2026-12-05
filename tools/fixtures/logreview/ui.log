@@ -1,0 +1,20 @@
+2026-09-26 10:00:00.000 [session] version="v1-test" sdk="6.11" theme="Last Horizon" backend=fake
+2026-09-26 10:00:00.001 [app] Omaroom starting, fake backend
+2026-09-26 10:00:01.000 [join] meeting=12345678901 route=start-as-host passcode=PRIVATE pwd=URLPRIVATE&zak=SECRET
+2026-09-26 10:00:01.100 [state] Connecting: authenticating
+2026-09-26 10:00:02.000 [sdk] Start SDKError=12 (SDKERR_NO_PERMISSION)
+2026-09-26 10:00:02.100 [sdk] Start SDKError=12 (SDKERR_NO_PERMISSION)
+2026-09-26 10:00:03.000 [join] retry as owner
+2026-09-26 10:00:04.000 [state] In meeting: ready
+2026-09-26 10:00:04.100 [role] role change: host
+2026-09-26 10:00:05.000 [share] Capturing
+2026-09-26 10:00:06.000 [camera] permission denied
+2026-09-26 10:00:07.000 [audio] microphone selected
+2026-09-26 10:00:08.000 [ai] smart_summary state=Started
+2026-09-26 10:00:09.000 [waiting-room] admitted participant
+2026-09-26 10:00:10.000 [meetings] Upcoming list finished ok count=5 elapsed_ms=2501
+2026-09-26 10:00:11.000 [warning] qrc:/Main.qml: binding loop
+2026-09-26 10:00:12.000 [state] Ended
+2026-09-26 11:00:00.000 [app] Omaroom starting, Zoom SDK backend
+2026-09-26 11:00:01.000 [state] Connecting
+2026-09-26 11:00:03.000 [state] Failed: timeout

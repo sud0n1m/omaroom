@@ -1,0 +1,1 @@
+{"code":4711,"message":"Invalid access token, does not contain scopes:[meeting:read:list_meetings, meeting:read:list_meetings:admin]."}

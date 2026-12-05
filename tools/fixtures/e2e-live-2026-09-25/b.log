@@ -1,0 +1,145 @@
+[2026-09-25 23:20:28.697] virtual camera: 640x360 @ 15 fps test pattern registered before join
+[2026-09-25 23:20:28.697] state Idle: initial client state before join
+[2026-09-25 23:20:28.698] state Connecting: Initializing and authenticating SDK
+[2026-09-25 23:20:28.698] SDK SDK data dir /home/user/.zoomsdk/omaroom-b (sdkPathPostfix)
+2026-09-25 23:20:28.708: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:28.708: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:28.708: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-09-25 23:20:29.030: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:29.030: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:29.030: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-09-25 23:20:29.036: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:29.036: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:29.036: ERROR CORE sqlcipher_codec_ctx_set_error 1
+getServiceHub
+[2026-09-25 23:20:29.589] SDK InitSDK SDKError=0
+[2026-09-25 23:20:29.601] SDK CreateAuthService SDKError=0
+[2026-09-25 23:20:29.601] SDK CreateMeetingService SDKError=0
+[2026-09-25 23:20:29.601] SDK CreateSettingService SDKError=0
+[2026-09-25 23:20:29.601] SDK Auth SetEvent SDKError=0
+[2026-09-25 23:20:29.601] SDK Meeting SetEvent SDKError=0
+[2026-09-25 23:20:29.602] SDK SDKAuth SDKError=0
+[2026-09-25 23:20:29.880] SDK onAuthenticationReturn AuthResult=0
+[2026-09-25 23:20:29.889] SDK EnableAutoJoinAudio SDKError=0
+[2026-09-25 23:20:29.889] SDK audio devices: microphones=4 speakers=9
+[2026-09-25 23:20:29.889] SDK microphone id=alsa_input.usb-Remo_Tech_Co.__Ltd._OBSBOT_Meet_2-02.analog-stereo name=OBSBOT Meet 2 Analog Stereo selected=false
+[2026-09-25 23:20:29.889] SDK microphone id=wavexlr-source name=Elgato Wave XLR Mono selected=true
+[2026-09-25 23:20:29.889] SDK microphone id=alsa_input.pci-0000_00_1f.3-platform-sof_sdw.HiFi__Mic__source name=Core Ultra Processors (Series 3) HD Audio Microphones selected=false
+[2026-09-25 23:20:29.889] SDK microphone id=wavexlr-source name=Same as System (Elgato Wave XLR Mono) selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=omarchy_speaker_tuning name=Laptop Speakers selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=null-sink-for-wavexlr-source name=Null Sink For WaveXLR Source - do not use selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__Speaker__sink name=Core Ultra Processors (Series 3) HD Audio Speaker selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__Headphones__sink name=Core Ultra Processors (Series 3) HD Audio Headphones selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__HDMI1__sink name=Core Ultra Processors (Series 3) HD Audio HDMI / DisplayPort 1 Output selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__HDMI2__sink name=Core Ultra Processors (Series 3) HD Audio HDMI / DisplayPort 2 Output selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__HDMI3__sink name=Core Ultra Processors (Series 3) HD Audio HDMI / DisplayPort 3 Output selected=false
+[2026-09-25 23:20:29.889] SDK speaker-device id=wavexlr-sink name=WaveXLR Sink selected=true
+[2026-09-25 23:20:29.889] SDK speaker-device id=wavexlr-sink name=Same as System (WaveXLR Sink) selected=false
+[2026-09-25 23:20:29.899] SDK Join SDKError=0
+[2026-09-25 23:20:29.899] SDK onMeetingStatusChanged MeetingStatus=1 result=0
+[2026-09-25 23:20:29.899] state Connecting: SDK meeting status=1 result=0
+2026-09-25 23:20:30.793: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:30.793: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:30.793: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-09-25 23:20:30.793: ERROR CORE sqlite3Codec: identified deferred error condition: 0
+2026-09-25 23:20:30.793: ERROR CORE sqlcipher_codec_ctx_set_error 1
+QImage::scaleWidth: Image is a null image
+QImage::scaleWidth: Image is a null image
+QImage::scaleWidth: Image is a null image
+[2026-09-25 23:20:34.209] SDK onMeetingStatusChanged MeetingStatus=5 result=0
+[2026-09-25 23:20:34.209] state Reconnecting: SDK meeting status=5 result=0
+[2026-09-25 23:20:36.248] SDK onMeetingStatusChanged MeetingStatus=1 result=0
+[2026-09-25 23:20:36.248] state Connecting: SDK meeting status=1 result=0
+[2026-09-25 23:20:36.547] SDK onMeetingStatusChanged MeetingStatus=3 result=0
+[2026-09-25 23:20:36.547] state InMeeting: SDK meeting status=3 result=0
+[2026-09-25 23:20:36.547] SDK Participants SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK Audio SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK Video SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK Share SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK Chat SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK Recording SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK AI SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK AI Companion IsTurnOnAllAICompanionsSupported=true CanTurnOnAllAICompanions=false CanRequestTurnOnAllAICompanions=false
+[2026-09-25 23:20:36.547] SDK GetMeetingAICompanionSmartSummaryHelper available
+[2026-09-25 23:20:36.547] SDK SmartSummaryHelper SetEvent
+[2026-09-25 23:20:36.547] SDK WaitingRoom SetEvent SDKError=0
+[2026-09-25 23:20:36.547] SDK waiting room supported=true on-entry=true
+[2026-09-25 23:20:36.547] SDK CanStartRawRecording SDKError=12
+[2026-09-25 23:20:36.547] recording permission=no raw recording=inactive
+[2026-09-25 23:20:36.547] role change: (none) -> participant at +0 ms after InMeeting
+[2026-09-25 23:20:36.547] participants 2 | 16778240:Omaroom host muted share | 16786432:Omaroom-B self muted
+[2026-09-25 23:20:36.548] SDK audio devices: microphones=4 speakers=9
+[2026-09-25 23:20:36.548] SDK microphone id=alsa_input.usb-Remo_Tech_Co.__Ltd._OBSBOT_Meet_2-02.analog-stereo name=OBSBOT Meet 2 Analog Stereo selected=false
+[2026-09-25 23:20:36.548] SDK microphone id=wavexlr-source name=Elgato Wave XLR Mono selected=true
+[2026-09-25 23:20:36.548] SDK microphone id=alsa_input.pci-0000_00_1f.3-platform-sof_sdw.HiFi__Mic__source name=Core Ultra Processors (Series 3) HD Audio Microphones selected=false
+[2026-09-25 23:20:36.548] SDK microphone id=wavexlr-source name=Same as System (Elgato Wave XLR Mono) selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=omarchy_speaker_tuning name=Laptop Speakers selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=null-sink-for-wavexlr-source name=Null Sink For WaveXLR Source - do not use selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__Speaker__sink name=Core Ultra Processors (Series 3) HD Audio Speaker selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__Headphones__sink name=Core Ultra Processors (Series 3) HD Audio Headphones selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__HDMI1__sink name=Core Ultra Processors (Series 3) HD Audio HDMI / DisplayPort 1 Output selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__HDMI2__sink name=Core Ultra Processors (Series 3) HD Audio HDMI / DisplayPort 2 Output selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=alsa_output.pci-0000_00_1f.3-platform-sof_sdw.HiFi__HDMI3__sink name=Core Ultra Processors (Series 3) HD Audio HDMI / DisplayPort 3 Output selected=false
+[2026-09-25 23:20:36.548] SDK speaker-device id=wavexlr-sink name=WaveXLR Sink selected=true
+[2026-09-25 23:20:36.548] SDK speaker-device id=wavexlr-sink name=Same as System (WaveXLR Sink) selected=false
+[2026-09-25 23:20:36.570] SDK setExternalVideoSource SDKError=0
+[2026-09-25 23:20:36.571] SDK UnmuteVideo (virtual camera) SDKError=0
+[2026-09-25 23:20:36.571] AI on (+23 ms): smart_summary state=Started event=onSmartSummaryStateStarted call=none SDKError=none; meeting summary is running
+[2026-09-25 23:20:36.573] SDK createRenderer SDKError=12
+[2026-09-25 23:20:36.573] error: createRenderer SDK error=12
+[2026-09-25 23:20:36.573] SDK virtual camera onInitialize suggest=1280x720@25 caps= 320x180@25 640x480@25 1280x720@25
+[2026-09-25 23:20:36.573] SDK virtual camera onStartSend
+[2026-09-25 23:20:36.594] participants 2 | 16778240:Omaroom host muted share | 16786432:Omaroom-B self muted video
+[2026-09-25 23:20:36.594] participants 2 | 16778240:Omaroom host muted share | 16786432:Omaroom-B self muted video
+[2026-09-25 23:20:36.633] SDK virtual camera sendVideoFrame SDKError=2 sent=0 attempted=1
+[2026-09-25 23:20:36.671] speaker 16786432
+[2026-09-25 23:20:36.671] SDK virtual camera onStopSend
+[2026-09-25 23:20:36.671] SDK virtual camera onPropertyChange suggest=320x180@30
+[2026-09-25 23:20:36.671] SDK virtual camera onStartSend
+[2026-09-25 23:20:36.699] SDK virtual camera sendVideoFrame SDKError=0 sent=1 attempted=2
+[2026-09-25 23:20:41.633] SDK virtual camera sendVideoFrame SDKError=0 sent=75 attempted=76
+[2026-09-25 23:20:46.631] SDK virtual camera sendVideoFrame SDKError=0 sent=150 attempted=151
+[2026-09-25 23:20:51.632] SDK virtual camera sendVideoFrame SDKError=0 sent=225 attempted=226
+[2026-09-25 23:20:56.631] SDK virtual camera sendVideoFrame SDKError=0 sent=300 attempted=301
+[2026-09-25 23:21:01.631] SDK virtual camera sendVideoFrame SDKError=0 sent=375 attempted=376
+[2026-09-25 23:21:06.631] SDK virtual camera sendVideoFrame SDKError=0 sent=450 attempted=451
+[2026-09-25 23:21:11.631] SDK virtual camera sendVideoFrame SDKError=0 sent=525 attempted=526
+[2026-09-25 23:21:16.632] SDK virtual camera sendVideoFrame SDKError=0 sent=600 attempted=601
+[2026-09-25 23:21:21.631] SDK virtual camera sendVideoFrame SDKError=0 sent=675 attempted=676
+[2026-09-25 23:21:26.631] SDK virtual camera sendVideoFrame SDKError=0 sent=750 attempted=751
+[2026-09-25 23:21:31.632] SDK virtual camera sendVideoFrame SDKError=0 sent=825 attempted=826
+[2026-09-25 23:21:36.632] SDK virtual camera sendVideoFrame SDKError=0 sent=900 attempted=901
+[2026-09-25 23:21:41.631] SDK virtual camera sendVideoFrame SDKError=0 sent=975 attempted=976
+[2026-09-25 23:21:46.631] SDK virtual camera sendVideoFrame SDKError=0 sent=1050 attempted=1051
+[2026-09-25 23:21:51.631] SDK virtual camera sendVideoFrame SDKError=0 sent=1125 attempted=1126
+[2026-09-25 23:21:56.632] SDK virtual camera sendVideoFrame SDKError=0 sent=1200 attempted=1201
+[2026-09-25 23:22:01.631] SDK virtual camera sendVideoFrame SDKError=0 sent=1275 attempted=1276
+[2026-09-25 23:22:06.631] SDK virtual camera sendVideoFrame SDKError=0 sent=1350 attempted=1351
+[2026-09-25 23:22:11.630] SDK virtual camera sendVideoFrame SDKError=0 sent=1425 attempted=1426
+[2026-09-25 23:22:16.630] SDK virtual camera sendVideoFrame SDKError=0 sent=1500 attempted=1501
+[2026-09-25 23:22:21.630] SDK virtual camera sendVideoFrame SDKError=0 sent=1575 attempted=1576
+[2026-09-25 23:22:26.630] SDK virtual camera sendVideoFrame SDKError=0 sent=1650 attempted=1651
+[2026-09-25 23:22:29.088] SDK virtual camera onStopSend
+[2026-09-25 23:22:29.088] SDK virtual camera onUninitialized
+[2026-09-25 23:22:29.088] SDK onSharingStatus status=5 userID=16778240
+[2026-09-25 23:22:29.088] stream ended 16778240 share
+[2026-09-25 23:22:29.088] participants 0
+[2026-09-25 23:22:29.088] SDK onMeetingStatusChanged MeetingStatus=4 result=0
+[2026-09-25 23:22:29.273] SDK onMeetingStatusChanged MeetingStatus=7 result=2
+[2026-09-25 23:22:29.273] recording permission=no raw recording=inactive
+[2026-09-25 23:22:29.273] participants 0
+[2026-09-25 23:22:29.273] state Ended: SDK meeting status=7 result=2
+
+--- zc-spike summary (SDK) ---
+State: Ended; video frames: 0; share frames: 0
+Virtual camera frames sent: 1686; received test-pattern frames: 0
+Share test frames sent: off; received test-pattern share frames: 0
+Waiting room: seen=0 admitted=0 (auto-admit off); ended for all: not requested
+Self role: participant; role changes: 0
+AI smart summary states: Started
+Subscribe-user: off
+Chat events: 0; AI observed on: yes; errors: 1
+Video by permission: ungranted=0 granted=0 unknown=0 recording-active=0
+Raw video without recording permission: not observed
+Join timeout: no; interrupted: no
+Frames: "build/spike"

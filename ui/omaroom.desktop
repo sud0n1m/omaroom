@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Omaroom
+Comment=Native single-window Zoom meeting client
+Exec=omaroom %u
+Icon=omaroom
+Terminal=false
+Categories=Network;VideoConference;
+MimeType=x-scheme-handler/zoommtg;x-scheme-handler/zoomus;
+StartupWMClass=omaroom

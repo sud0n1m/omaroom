@@ -1,0 +1,15 @@
+sdk/
+build/
+build-*/
+*.o
+*.so
+*.log
+.cache/
+.bb/
+.claude/
+config.local.*
+credentials.toml
+oauth.json
+.env*
+compile_commands.json
+__pycache__/

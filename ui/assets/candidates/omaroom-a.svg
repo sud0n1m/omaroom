@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- A / OZ: a chamfered O and diagonal Z share their top and bottom rails. -->
+  <rect x="16" y="16" width="224" height="224" rx="40" fill="#b59790"/>
+  <path fill="#0c0b0c" fill-rule="evenodd" d="M80 48H176L208 80V176L176 208H80L48 176V80ZM88 80L80 88V168L88 176H168L176 168V88L168 80Z"/>
+  <path d="M80 176L176 80" fill="none" stroke="#0c0b0c" stroke-width="32"/>
+</svg>

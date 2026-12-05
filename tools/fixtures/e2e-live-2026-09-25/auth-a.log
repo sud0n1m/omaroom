@@ -1,0 +1,21 @@
+[auth] Omaroom SDK initialization and JWT authentication only; no meeting join
+2026-09-25 23:20:22.645: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:22.645: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:22.645: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-09-25 23:20:22.940: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:22.940: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:22.940: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-09-25 23:20:22.940: ERROR CORE sqlite3Codec: identified deferred error condition: 0
+2026-09-25 23:20:22.940: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-09-25 23:20:22.945: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:22.945: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:22.945: ERROR CORE sqlcipher_codec_ctx_set_error 1
+[auth] SDK data dir ~/.zoomsdk/omaroom-a/
+getServiceHub
+2026-09-25 23:20:23.370: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-09-25 23:20:23.370: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-09-25 23:20:23.370: ERROR CORE sqlcipher_codec_ctx_set_error 1
+QImage::scaleWidth: Image is a null image
+QImage::scaleWidth: Image is a null image
+QImage::scaleWidth: Image is a null image
+[auth] SUCCESS: AUTHRET_SUCCESS; sdk_error=0; auth_result=0

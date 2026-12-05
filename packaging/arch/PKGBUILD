@@ -1,0 +1,50 @@
+# Local-only package. Set OMAROOM_SOURCE_DIR and ZC_SDK_DIR before makepkg.
+pkgname=omaroom
+pkgver=0.r0
+pkgrel=1
+pkgdesc='Single-window Zoom Meeting SDK client for Omarchy'
+arch=('x86_64')
+url='https://github.com/sud0n1m/omaroom'
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-shadertools' 'qt6-wayland' 'wayland' 'pipewire' 'glib2' 'curl' 'openssl')
+makedepends=('cmake' 'ninja' 'git' 'qt6-shadertools' 'pkgconf' 'libjpeg-turbo' 'wayland-protocols')
+options=('!debug')
+# One-release environment migration (never print the value).
+if [[ ! ${OMAROOM_SOURCE_DIR+x} && ${OMAZOOM_SOURCE_DIR+x} ]]; then
+  OMAROOM_SOURCE_DIR=$OMAZOOM_SOURCE_DIR
+  printf '%s\n' '[compat] OMAZOOM_SOURCE_DIR is deprecated; use OMAROOM_SOURCE_DIR' >&2
+fi
+source=("omaroom::git+file://${OMAROOM_SOURCE_DIR:-$(realpath "$startdir/../..")}")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/omaroom"
+  git describe --tags --long --always | sed 's/^v//; s/\([^-]*-g\)/r\1/; s/-/./g'
+}
+
+prepare() {
+  if [[ -z ${ZC_SDK_DIR:-} || $ZC_SDK_DIR != /* ||
+        ! -f $ZC_SDK_DIR/h/zoom_sdk.h || ! -f $ZC_SDK_DIR/libmeetingsdk.so ]]; then
+    error 'Set ZC_SDK_DIR to an absolute path containing h/zoom_sdk.h and libmeetingsdk.so. SDK is proprietary and must be downloaded separately.'
+    return 1
+  fi
+}
+
+build() {
+  cmake -S "$srcdir/omaroom" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_RPATH=/usr/lib/omaroom \
+    -DZC_SDK_DIR="$ZC_SDK_DIR" -DZC_BUILD_UI=ON -DZC_BUILD_TOOLS=OFF
+  cmake --build "$srcdir/build"
+}
+
+check() {
+  ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+  # Only a reference to the separately downloaded SDK; never copy its files.
+  install -d "$pkgdir/usr/lib/omaroom"
+  ln -s "$ZC_SDK_DIR/libmeetingsdk.so" "$pkgdir/usr/lib/omaroom/libmeetingsdk.so.1"
+}

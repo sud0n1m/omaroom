@@ -1,0 +1,19 @@
+#!/bin/bash
+# Install the theme-rendered Omaroom icon into the user's hicolor icon theme.
+# Runs from `omarchy hook theme-set` after every theme switch. The SVG is
+# rendered by Omarchy from ~/.config/omarchy/themed/omaroom.svg.tpl.
+set -euo pipefail
+src="${OMAROOM_THEME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/theme}/omaroom.svg"
+icons="${OMAROOM_ICON_PREFIX:-$HOME/.local}/share/icons/hicolor"
+[[ -f $src ]] || exit 0
+install -Dm644 "$src" "$icons/scalable/apps/omaroom.svg"
+if command -v rsvg-convert >/dev/null 2>&1; then
+  for s in 16 32 48 64 128 256 512; do
+    mkdir -p "$icons/${s}x${s}/apps"
+    rsvg-convert -w "$s" -h "$s" "$src" -o "$icons/${s}x${s}/apps/omaroom.png"
+  done
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q -t "$icons"
+fi
+exit 0

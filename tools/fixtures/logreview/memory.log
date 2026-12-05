@@ -1,0 +1,10 @@
+2026-10-01 10:00:00 [session] backend=fake
+2026-10-01 10:00:05 [gui-stall] late_ms=150
+2026-10-01 10:00:10 [perf-mem] mem_available_kb=12000000 swap_used_kb=0 zram_used_kb=0 rss_kb=250000 pss_kb=210000 psi_some_avg10=0 psi_full_avg10=0 major_faults_delta=0
+2026-10-01 10:00:15 [frame-gap] user=2 kind=video gap_ms=300
+2026-10-01 10:00:20 [perf-mem] psi_some_avg10=2 psi_full_avg10=0.2 major_faults_delta=4
+2026-10-01 10:00:25 [gui-stall] late_ms=2000
+2026-10-01 10:00:30 [perf-mem] mem_available_kb=3000000 swap_used_kb=23000000 zram_used_kb=23000000 psi_some_avg10=12 psi_full_avg10=3 major_faults_delta=200
+2026-10-01 10:00:55 [gui-stall] late_ms=120
+2026-10-01 10:01:05 [perf-mem] psi_some_avg10=unknown psi_full_avg10=unknown
+2026-10-01 10:01:04 [frame-gap] user=2 kind=video gap_ms=400
