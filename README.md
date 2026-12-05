@@ -2,6 +2,24 @@
 
 A lightweight, keyboard-first, single-window native Zoom meeting client for **Linux / Wayland** (designed for **Omarchy** and **Hyprland**), built in C++20 and Qt 6.11/QML on the Zoom Meeting SDK for Linux.
 
+![Omaroom in-meeting gallery view showing four video tiles, active speaker border, live mic status, AI Companion indicator, and single-key bottom controls](docs/screenshots/gallery.png)
+
+## Screenshots
+
+*Captured in offline `--fake` mode using synthetic participants and color-bar streams.*
+
+### Pre-Join & Home
+
+Join by meeting ID or Zoom link, check live microphone levels and test speakers inline, or sign in via OAuth to view upcoming meetings and host calls.
+
+![Omaroom home and pre-join screen with join form, inline microphone meter, speaker test, and OAuth sign-in card](docs/screenshots/home.png)
+
+### Single-Window Inline Drawers
+
+People, Chat, and Audio settings dock inline inside the single Wayland toplevel window—reflowing the video stage cleanly for tiling compositors without spawning popups or secondary windows.
+
+![Omaroom in-meeting view with the inline People drawer open showing meeting details, AI Companion status, per-participant audio meters, host badge, and raised hand](docs/screenshots/people.png)
+
 ## Features
 
 - **Single Wayland toplevel:** Exactly one window — no popups, floating overlays, or stray dialogs for tiling compositors to misplace. Settings, People, Chat, device pickers, share sheets, and adaptive narrow-bar menus all render inline.
