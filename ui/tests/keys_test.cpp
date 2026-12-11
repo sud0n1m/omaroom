@@ -1795,6 +1795,40 @@ class KeysTest : public QObject {
     controller.leave();
     QTRY_VERIFY(!controller.inMeeting());
   }
+  // 2026-12-10: a host/co-host of a meeting this account does not own never
+  // saw remote video. Zoom refuses raw recording with WRONG_USAGE; nothing
+  // requested the privilege, the tile hid itself for hosts and the controller
+  // ignored a host's request. The co-host now requests automatically, sees
+  // why video is missing, and can retry from the tile.
+  void cohostVideoPermission() {
+    qputenv("OMAROOM_FAKE_SCENARIO", "cohost");
+    qputenv("OMAROOM_PERF_SCENARIO", "two");  // Ada on stage, not sharing: full-size tile
+    struct Unset { ~Unset() { qunsetenv("OMAROOM_PERF_SCENARIO"); } } unset;
+    AppController controller(true);
+    qunsetenv("OMAROOM_FAKE_SCENARIO");
+    QQmlApplicationEngine engine;
+    load(engine, controller);
+    QVERIFY(!engine.rootObjects().isEmpty());
+    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    controller.join("123456789", "", "Alex", true, false);
+    QTRY_VERIFY(controller.inMeeting());
+    QTRY_VERIFY(controller.localIsHost());  // co-host
+    QTRY_COMPARE(controller.videoPermissionState(), QStringLiteral("Requested"));
+    QTRY_VERIFY(findVisible(window->contentItem(), "permissionPlaceholder"));
+    QVERIFY(!controller.videoPermissionRetry());  // already pending
+    QTRY_COMPARE_WITH_TIMEOUT(controller.videoPermissionState(), QStringLiteral("Denied"), 5000);
+    QVERIFY(controller.videoPermissionRetry());
+    QQuickItem* button = nullptr;
+    QTRY_VERIFY((button = findVisible(window->contentItem(), "permissionButton")));
+    QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    QTRY_COMPARE(controller.videoPermissionState(), QStringLiteral("Granted"));
+    VideoFrame frame;
+    QTRY_VERIFY_WITH_TIMEOUT(controller.takeFrame(2, zc::StreamKind::Video, 0, &frame), 3000);
+    QTRY_VERIFY(!findVisible(window->contentItem(), "permissionPlaceholder"));
+    controller.leave();
+    QTRY_VERIFY(!controller.inMeeting());
+  }
   void leaveKeys_data() {
     QTest::addColumn<int>("key");
     QTest::newRow("Return") << int(Qt::Key_Return);

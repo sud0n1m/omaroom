@@ -965,6 +965,7 @@ void AppController::resetMeeting() {
   aiCompanionHint_.clear();
   aiDetail_ = QStringLiteral("Not enabled");
   videoPermissionState_ = QStringLiteral("Unavailable");
+  videoPermissionReason_.clear();
   videoPermissionDetail_ = QStringLiteral("Video permission is checked after joining.");
   emit framesReset();
   emit participantsChanged();
@@ -1816,10 +1817,18 @@ void AppController::on_stream_end(zc::UserId user, zc::StreamKind kind) {
 }
 
 void AppController::requestVideoPermission() {
-  if (!client_ || !inMeeting() || localIsHost_) {
+  // Hosts and co-hosts may retry too: in a meeting this account does not own,
+  // Zoom refuses them raw video until the privilege is granted.
+  if (!client_ || !inMeeting()) {
     return;
   }
   client_->request_video_permission();
+}
+
+bool AppController::videoPermissionRetry() const {
+  return videoPermissionState_ == QLatin1String("NeedsHostPermission") ||
+         videoPermissionState_ == QLatin1String("Denied") ||
+         (videoPermissionState_ == QLatin1String("Unavailable") && !videoPermissionReason_.isEmpty());
 }
 
 void AppController::signIn() {
@@ -1952,12 +1961,15 @@ void AppController::on_raw_recording_permission(bool granted,
   const zc::VideoPermissionState permission =
       client_ ? client_->video_permission_state()
               : zc::VideoPermissionState::Unavailable;
+  const QString reason =
+      client_ ? QString::fromStdString(client_->video_permission_reason()) : QString();
   QMetaObject::invokeMethod(
       this,
-      [this, permission, generation = eventGeneration_.load()] {
+      [this, permission, reason, generation = eventGeneration_.load()] {
     if (generation != eventGeneration_ || !meetingEventsEnabled_) return;
         videoPermissionState_ = videoPermissionName(permission);
-        videoPermissionDetail_ = videoPermissionDescription(permission);
+        videoPermissionReason_ = reason;
+        videoPermissionDetail_ = reason.isEmpty() ? videoPermissionDescription(permission) : reason;
         emit videoPermissionChanged();
       },
       Qt::QueuedConnection);

@@ -8,6 +8,7 @@
 #include "sound_send_health.h"
 #include "audio_level.h"
 #include "smart_summary.h"
+#include "raw_permission.h"
 #include "device_choice.h"
 #include <algorithm>
 #include <atomic>
@@ -62,6 +63,8 @@ class FakeClient final : public Client {
       // Joined someone else's meeting: Ada hosts, remote video waits for the
       // host's recording privilege, self video still shows (SDK camera tap).
       if (non_host()) { people_[0].is_host = false; people_[1].is_host = true; }
+      // Co-host of someone else's meeting: CanStartRawRecording is WRONG_USAGE.
+      if (cohost()) { people_[0].is_host = false; people_[0].is_cohost = true; people_[1].is_host = true; }
       if (const auto* scenario=zc::product_env("OMAROOM_PERF_SCENARIO"); scenario && std::string_view(scenario)=="two") people_.resize(2);
       if (const auto* scenario=zc::product_env("OMAROOM_PERF_SCENARIO"); scenario && std::string_view(scenario)=="jitter") people_.resize(3);
       if (const auto* scenario = zc::product_env("OMAROOM_PERF_SCENARIO"); scenario && std::string_view(scenario) == "nine")
@@ -110,7 +113,7 @@ class FakeClient final : public Client {
   void admit_all() override { post([this] { admit_guest(); }); }
   VideoPermissionState video_permission_state() const override { return permission_.load(); }
   void request_video_permission() override { post([this] {
-    if (ready()) { permission_=VideoPermissionState::Granted; if (events_) events_->on_raw_recording_permission(true,true); }
+    if (ready()) { request_timeout_at_={}; permission_=VideoPermissionState::Granted; if (events_) events_->on_raw_recording_permission(true,true); }
   }); }
   void set_mic_muted(bool muted) override { post([this, muted] { if (ready()) { people_[0].audio_muted = muted; diagnostic(muted?"MuteAudio (self) SDKError=0 (fake)":"UnMuteAudio (self) SDKError=0 (fake)"); participants(); } }); }
   void set_video_on(bool on) override { post([this, on] { if (ready()) { people_[0].video_on = on; if (!on) remove({1, StreamKind::Video}); participants(); } }); }
@@ -300,6 +303,7 @@ class FakeClient final : public Client {
     detail::RawSubscription recovery;
   };
   std::atomic<VideoPermissionState> permission_{VideoPermissionState::Unavailable};
+  Clock::time_point request_timeout_at_{};  // cohost: the host never answers
   bool recording_token_ = false;
   std::atomic<MeetingState> state_{MeetingState::Idle};
   ClientEvents* events_ = nullptr;
@@ -381,7 +385,7 @@ class FakeClient final : public Client {
     stop_camera(); stop_share_source(); waiting_ids_.clear(); admit_queue_.clear(); admit_limit_={}; waiting_room();
     for (const auto& [key, ignored] : streams_) { (void)ignored; end(key); }
     streams_.clear(); people_.clear(); ai_ = false;
-    permission_=VideoPermissionState::Unavailable;
+    permission_=VideoPermissionState::Unavailable; request_timeout_at_={};
     if (events_) events_->on_raw_recording_permission(false,false);
     smart_ = detail::SmartSummaryState::Unknown;
     if (events_) { events_->on_participants(people_); events_->on_audio_connected(false); }
@@ -455,6 +459,8 @@ class FakeClient final : public Client {
   }
   bool ready() { if (state_ == MeetingState::InMeeting) return true; error("Not in a meeting"); return false; }
   bool non_host() const { return options_.scenario == "nonhost"; }
+  bool cohost() const { return options_.scenario == "cohost"; }
+  bool raw_gated() const { return non_host() || cohost(); }
   void participants() { if (events_) events_->on_participants(people_); }
   void change(MeetingState s, const std::string& detail) { state_ = s; if (events_) events_->on_state(s, detail); }
   void end(Key key) { if (sink_) sink_->on_stream_end(key.first, key.second); }
@@ -523,7 +529,7 @@ class FakeClient final : public Client {
     for (auto& [key, pixels] : streams_) {
       if (key.second==StreamKind::Video && !pixels.subscribed) continue;
       // Remote raw video needs the host's privilege; self comes from the camera tap.
-      if (non_host() && key.first != 1 && permission_ != VideoPermissionState::Granted) continue;  // token or grant
+      if (raw_gated() && key.first != 1 && permission_ != VideoPermissionState::Granted) continue;  // token or grant
       const auto& p = people_[key.first - 1];
       if (key.second == StreamKind::Video && (!p.video_on || (key.first == 1 && camera_sending_))) continue;
       if (key.second == StreamKind::Share && key.first == 1 && share_source_) continue;
@@ -615,9 +621,20 @@ class FakeClient final : public Client {
       if (state_ == MeetingState::Connecting && now >= connected_at_) {
         next_frame_ = next_speaker_ = now; next_chat_ = now + std::chrono::seconds(3);
         // A local-recording join token grants raw data at join, no host prompt.
-        const bool gated=non_host() && !recording_token_;
+        const bool gated=raw_gated() && !recording_token_;
         permission_=gated?VideoPermissionState::NeedsHostPermission:VideoPermissionState::Granted;
         if (events_) events_->on_raw_recording_permission(!gated, !gated);
+        // Walks ZoomClient's co-host path: WRONG_USAGE -> automatic request ->
+        // Requested; the host then lets it time out (Denied) so a retry is needed.
+        if (gated && cohost() && detail::host_should_auto_request(detail::RawGate::WrongUsage, true, false)) {
+          const auto step = detail::raw_gate_step(detail::RawGate::WrongUsage, true, true);
+          diagnostic(std::string("CanStartRawRecording SDKError=2 (SDKERR_WRONG_USAGE) role=host/cohost may_request=true step=") +
+                     detail::raw_gate_step_name(step) + " (fake)");
+          permission_ = detail::raw_request_outcome(true, true, "SDKERR_WRONG_USAGE", "SDKERR_SUCCESS").state;
+          diagnostic("RequestLocalRecordingPrivilege SDKError=0 (SDKERR_SUCCESS) role=host/cohost -> Requested (fake)");
+          if (events_) events_->on_raw_recording_permission(false, false);
+          request_timeout_at_ = now + std::chrono::milliseconds(options_.step_ms);
+        }
         if (camera_) start_camera();
         guest_seen_ = false; guest_at_ = now + std::chrono::seconds(5);
         change(MeetingState::InMeeting, "Synthetic meeting ready (no recording permission required)"); participants();
@@ -626,7 +643,15 @@ class FakeClient final : public Client {
         smart_ = detail::SmartSummaryState::SupportedButDisabled;
         ai_report("onSmartSummaryStateSupportedButDisabled", "", "supported but disabled for this meeting; IsForRequest=false; no action: enable_ai_companion not requested (fake)");
       }
-      if (!options_.scenario.empty() && options_.scenario!="share-audio-failure" && !non_host() && now>=scenario_at_ && scenario_step_<3 &&
+      if (request_timeout_at_ != Clock::time_point{} && now >= request_timeout_at_) {
+        request_timeout_at_ = {};
+        if (permission_ == VideoPermissionState::Requested) {
+          permission_ = VideoPermissionState::Denied;
+          diagnostic("onLocalRecordingPrivilegeRequestStatus status=2 RequestLocalRecording_Timeout (fake)");
+          if (events_) events_->on_raw_recording_permission(false, false);
+        }
+      }
+      if (!options_.scenario.empty() && options_.scenario!="share-audio-failure" && !raw_gated() && now>=scenario_at_ && scenario_step_<3 &&
           state_!=MeetingState::Ended && state_!=MeetingState::Failed && state_!=MeetingState::Idle && state_!=MeetingState::Leaving) {
         if (options_.scenario=="devices") {
           // 0: Wave XLR + OBSBOT camera unplugged; 1: both return; 2: a new headset.

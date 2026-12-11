@@ -11,9 +11,12 @@ Rectangle {
     property bool compact: false
     property bool exposed: true
     readonly property bool selfShare: streamKind === 1 && participant.self
+    // Hosts/co-hosts normally get video without asking, so they only see this
+    // when Zoom refused them (a meeting this account does not own).
     property bool permissionPlaceholder: !meetingController.audioOnly && streamKind === 0 && participant.videoOn && !participant.self &&
-                                         !meetingController.localIsHost &&
-                                         meetingController.videoPermissionState !== "Granted"
+                                         meetingController.videoPermissionState !== "Granted" &&
+                                         (!meetingController.localIsHost || meetingController.videoPermissionRetry ||
+                                          meetingController.videoPermissionState === "Requested")
     radius: Theme.radius
     // Only the permission text can overflow a small tile; clipping every tile
     // splits the scene graph into per-tile batches (one per clip).
@@ -104,6 +107,7 @@ Rectangle {
             }
             Button {
                 id: permissionButton
+                objectName: "permissionButton"
                 background: Rectangle {
                     radius: Theme.radius
                     color: permissionButton.down ? Theme.pressedFill : permissionButton.hovered ? Theme.hoverFill : Theme.controlFill
@@ -112,7 +116,7 @@ Rectangle {
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: !compact && meetingController.videoPermissionState === "NeedsHostPermission"
+                visible: !compact && meetingController.videoPermissionRetry
                 text: "Request video permission · ↵"
                 onClicked: meetingController.requestVideoPermission()
             }

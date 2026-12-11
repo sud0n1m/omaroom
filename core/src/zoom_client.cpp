@@ -48,6 +48,7 @@
 #include <cmath>
 #include "self_preview_tap.h"
 #include "smart_summary.h"
+#include "raw_permission.h"
 #include "zoom_events.h"
 #include "zoom_runtime.h"
 #include <glib.h>
@@ -208,6 +209,7 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
     if (p.meeting_owned && p.zak.empty()) { fail("Owned meeting requires a ZAK"); return; }
     if (params_.display_name.empty()) params_.display_name = "Omaroom";
     leave_requested_ = false; requested_permission_ = false;
+    host_request_attempted_ = false; host_role_seen_ = false; permission_reason({});
     ai_requested_ = false; smart_enter_state(SmartState::Unknown);
     raw_started_ = false; permission_ = false; saw_video_ = false;
     if (!audio_only && (p.meeting_number.empty() || p.meeting_number.find_first_not_of("0123456789")!=std::string::npos)) { fail("Invalid meeting number"); return; }
@@ -391,6 +393,7 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
   }); }
   void admit_all() override { post([this] { admit_waiting(true); }); }
   VideoPermissionState video_permission_state() const override { return video_permission_.load(); }
+  std::string video_permission_reason() const override { std::lock_guard lock(permission_reason_mutex_); return permission_reason_; }
   void request_video_permission() override { post([this] {
     if (!ready()) return;
     if (video_permission_==VideoPermissionState::Requested || raw_started_) return;
@@ -802,6 +805,9 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
   bool initialized_ = false, leave_requested_ = false, permission_ = false, raw_started_ = false, requested_permission_ = false;
   std::atomic<bool> saw_video_{false};
   std::atomic<VideoPermissionState> video_permission_{VideoPermissionState::Unavailable};
+  // Host/co-host auto-request: once per role gain (worker thread).
+  bool host_request_attempted_ = false, host_role_seen_ = false;
+  mutable std::mutex permission_reason_mutex_; std::string permission_reason_;
   std::map<Key,std::unique_ptr<Renderer>> renderers_;
   std::map<UserId,uint32_t> share_sources_;
   const bool share_audio_channel_=[] { const auto* v=std::getenv("OMAROOM_SHARE_AUDIO_CHANNEL"); return v && std::string_view(v)=="1"; }();
@@ -917,7 +923,7 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
   void change(MeetingState state,const std::string& detail) { state_=state; emit([&](auto& e) { e.on_state(state,detail); }); }
   void fail(const std::string& message) { stop_audio_meters(); watchdog_.stop(); error(message); change(MeetingState::Failed,message); }
   void diagnostic(const std::string& message) { emit([&](auto& e) { e.on_diagnostic(message); }); }
-  void meeting_over() { stop_audio_meters(); clear_streams(); smart_enter_state(smart_state_); raw_started_=false; permission_=false; video_permission_=VideoPermissionState::Unavailable; permission_status(); emit([](auto& e) { e.on_participants({}); e.on_waiting_room({}); e.on_audio_connected(false); }); }
+  void meeting_over() { stop_audio_meters(); clear_streams(); smart_enter_state(smart_state_); raw_started_=false; permission_=false; video_permission_=VideoPermissionState::Unavailable; permission_reason({}); permission_status(); emit([](auto& e) { e.on_participants({}); e.on_waiting_room({}); e.on_audio_connected(false); }); }
   bool check(SDKError result,const char* operation,bool fatal=false) {
     diagnostic(std::string(operation)+" SDKError="+std::to_string(static_cast<int>(result)));
     watchdog_.record(Clock::now(),operation,static_cast<int>(result),error_name(result));
@@ -1244,15 +1250,30 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
       return;
     }
     const auto gate=recording_->CanStartRawRecording();
-    diagnostic("CanStartRawRecording SDKError="+std::to_string(static_cast<int>(gate)));
+    const bool host=host_role();
+    const auto step=detail::raw_gate_step(raw_gate(gate),host,may_request);
+    diagnostic("CanStartRawRecording SDKError="+std::to_string(static_cast<int>(gate))+" ("+error_name(gate)+") role="+
+      (host?"host/cohost":"participant")+" may_request="+(may_request?"true":"false")+" step="+detail::raw_gate_step_name(step));
     permission_=gate==SDKERR_SUCCESS;
     raw_audio_reason_="CanStartRawRecording SDKError="+std::to_string(static_cast<int>(gate))+" ("+error_name(gate)+")";
-    if (!permission_) {
-      video_permission_=VideoPermissionState::NeedsHostPermission;
-      if (may_request && !host_role()) {
+    if (step!=detail::RawGateStep::Start) {
+      if (step==detail::RawGateStep::Wait) {
+        if (video_permission_!=VideoPermissionState::Requested) { video_permission_=VideoPermissionState::NeedsHostPermission; permission_reason({}); }
+      } else if (step==detail::RawGateStep::Unavailable) {
+        const auto reason=detail::host_raw_refused_reason(error_name(gate));
+        video_permission_=VideoPermissionState::Unavailable; permission_reason(reason);
+        diagnostic("video permission Unavailable: "+reason);
+      } else {
+        if (host) host_request_attempted_=true;
         const auto result=recording_->RequestLocalRecordingPrivilege();
-        video_permission_=result==SDKERR_SUCCESS?VideoPermissionState::Requested:VideoPermissionState::Unavailable;
-        check(result,"RequestLocalRecordingPrivilege");
+        watchdog_.record(Clock::now(),"RequestLocalRecordingPrivilege",static_cast<int>(result),error_name(result));
+        const auto outcome=detail::raw_request_outcome(result==SDKERR_SUCCESS,host,error_name(gate),error_name(result));
+        diagnostic("RequestLocalRecordingPrivilege SDKError="+std::to_string(static_cast<int>(result))+" ("+error_name(result)+") role="+
+          (host?"host/cohost":"participant")+" -> "+(outcome.state==VideoPermissionState::Requested?"Requested":"Unavailable")+
+          (outcome.reason.empty()?"":"; "+outcome.reason));
+        video_permission_=outcome.state; permission_reason(outcome.reason);
+        // Only a click reports an error toast; an automatic host attempt explains itself in the tiles.
+        if (result!=SDKERR_SUCCESS && requested_permission_) error("RequestLocalRecordingPrivilege SDK error="+std::to_string(static_cast<int>(result)));
         if (result!=SDKERR_SUCCESS) requested_permission_=false;
       }
       permission_status(); return;
@@ -1261,6 +1282,7 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
     raw_started_=check(started,"StartRawRecording");
     raw_audio_reason_="StartRawRecording SDKError="+std::to_string(static_cast<int>(started))+" ("+error_name(started)+")";
     video_permission_=raw_started_?VideoPermissionState::Granted:VideoPermissionState::Unavailable;
+    permission_reason(raw_started_?std::string():"Zoom refused to start raw recording (StartRawRecording "+error_name(started)+").");
     permission_status();
     refresh_raw_audio_meter();
     if (raw_started_) for (auto& [key,stream] : renderers_) {
@@ -1268,21 +1290,47 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
       try_subscribe(*stream);
     }
   }
+  static detail::RawGate raw_gate(SDKError gate) {
+    return gate==SDKERR_SUCCESS?detail::RawGate::Success:gate==SDKERR_NO_PERMISSION?detail::RawGate::NoPermission:
+           gate==SDKERR_WRONG_USAGE?detail::RawGate::WrongUsage:detail::RawGate::Other;
+  }
+  void permission_reason(std::string reason) { std::lock_guard lock(permission_reason_mutex_); permission_reason_=std::move(reason); }
   void refresh_permission() {
     if (!recording_) { video_permission_=VideoPermissionState::Unavailable; permission_status(); return; }
     const auto gate=recording_->CanStartRawRecording();
-    diagnostic("CanStartRawRecording SDKError="+std::to_string(static_cast<int>(gate)));
+    const bool host=host_role();
+    diagnostic("CanStartRawRecording SDKError="+std::to_string(static_cast<int>(gate))+" ("+error_name(gate)+") role="+(host?"host/cohost":"participant")+" (permission check)");
     permission_=gate==SDKERR_SUCCESS;
     raw_audio_reason_="CanStartRawRecording SDKError="+std::to_string(static_cast<int>(gate))+" ("+error_name(gate)+")";
     // Permitted is not Granted until raw recording actually runs: a non-host
     // joining with a local-recording token (or after a grant) is permitted at
     // join, and must start raw mode here or its renderers wait forever.
-    if (permission_ && (host_role() || requested_permission_ || !params_.app_privilege_token.empty() || !renderers_.empty())) {
+    if (permission_ && (host || requested_permission_ || !params_.app_privilege_token.empty() || !renderers_.empty())) {
       start_raw();
       if (raw_started_) return;
     }
+    // A host/co-host of a meeting this account does not own is refused with
+    // WRONG_USAGE: ask for the privilege once per role gain instead of waiting.
+    if (!permission_ && detail::host_should_auto_request(raw_gate(gate),host,host_request_attempted_) &&
+        video_permission_!=VideoPermissionState::Requested) {
+      diagnostic("host/cohost refused raw recording; requesting local recording privilege automatically");
+      start_raw(true); return;
+    }
+    if (!permission_ && host && raw_gate(gate)==detail::RawGate::Other) { start_raw(); return; }  // terminal: Unavailable with reason
+    if (video_permission_==VideoPermissionState::Requested && !permission_) { permission_status(); return; }  // keep waiting on the host
+    if (video_permission_==VideoPermissionState::Unavailable && !permission_ && host_request_attempted_ && host) { permission_status(); return; }  // keep the reason
     video_permission_=permission_ && raw_started_?VideoPermissionState::Granted:VideoPermissionState::NeedsHostPermission;
+    if (video_permission_==VideoPermissionState::NeedsHostPermission) permission_reason({});
     permission_status();
+  }
+  // Role changes are seen in participant refreshes too (join as host, or a
+  // host/co-host assignment without a change notification for this user).
+  void note_self_role(bool host) {
+    if (host==host_role_seen_) return;
+    host_role_seen_=host;
+    if (!host) { host_request_attempted_=false; return; }
+    diagnostic("self role is now host/cohost; re-running the video permission check");
+    refresh_permission();
   }
   void refresh_raw_audio_meter() {
     if (state_!=MeetingState::InMeeting || leave_requested_) return;
@@ -1361,6 +1409,7 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
       }
     }
     emit([&](auto& e) { e.on_participants(all); });
+    for (const auto& p:all) if (p.is_self) { note_self_role(p.is_host || p.is_cohost); break; }
   }
   void attach_controllers() {
     participants_=meeting_->GetMeetingParticipantsController(); audio_=meeting_->GetMeetingAudioController();
@@ -1907,13 +1956,14 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
     if (!allowed && raw_started_ && recording_) { recording_->StopRawRecording(); raw_started_=false; }
     video_permission_=allowed?VideoPermissionState::Granted:VideoPermissionState::NeedsHostPermission;
     if (!allowed) requested_permission_=false;
-    permission_status(); if (allowed && (requested_permission_ || host_role() || !renderers_.empty())) start_raw();
+    permission_reason({});
+    permission_status(); if (allowed) start_raw();  // any role: a grant is the only signal a host/co-host may get
   }); }
   void onLocalRecordingPrivilegeRequestStatus(RequestLocalRecordingStatus status) override { post([this,status] {
     diagnostic("onLocalRecordingPrivilegeRequestStatus status="+std::to_string(static_cast<int>(status))+
       (status==RequestLocalRecording_Granted?" RequestLocalRecording_Granted":status==RequestLocalRecording_Denied?" RequestLocalRecording_Denied":" RequestLocalRecording_Timeout"));
     if (status==RequestLocalRecording_Granted) start_raw();
-    else { requested_permission_=false; permission_=false; video_permission_=VideoPermissionState::Denied; permission_status(); error(status==RequestLocalRecording_Denied?"Host denied local recording privilege":"Local recording privilege request timed out"); }
+    else { requested_permission_=false; permission_=false; video_permission_=VideoPermissionState::Denied; permission_reason({}); permission_status(); error(status==RequestLocalRecording_Denied?"Host denied local recording privilege":"Local recording privilege request timed out"); }
   }); }
 };
 }

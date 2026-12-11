@@ -116,6 +116,8 @@ class AppController final : public QObject,
   Q_PROPERTY(QString deviceNoticeTone READ deviceNoticeTone NOTIFY deviceNoticeChanged)
   Q_PROPERTY(QString videoPermissionState READ videoPermissionState NOTIFY videoPermissionChanged)
   Q_PROPERTY(QString videoPermissionDetail READ videoPermissionDetail NOTIFY videoPermissionChanged)
+  // Remote video waits on a permission the user can (re)request, any role.
+  Q_PROPERTY(bool videoPermissionRetry READ videoPermissionRetry NOTIFY videoPermissionChanged)
   Q_PROPERTY(bool localIsHost READ localIsHost NOTIFY participantsChanged)
   Q_PROPERTY(QString tokenNotice READ tokenNotice NOTIFY authChanged)
   Q_PROPERTY(QString authState READ authState NOTIFY authChanged)
@@ -293,6 +295,7 @@ class AppController final : public QObject,
   void on_speaker_test(bool playing, const std::string& error) override;
   QString videoPermissionState() const { return videoPermissionState_; }
   QString videoPermissionDetail() const { return videoPermissionDetail_; }
+  bool videoPermissionRetry() const;
   bool localIsHost() const { return localIsHost_; }
   QString authState() const { return authState_; }
   QString signedInName() const { return signedInName_; }
@@ -606,6 +609,7 @@ class AppController final : public QObject,
   QVariantList deviceRows(const std::vector<zc::AudioDevice>& devices, bool microphone, QStringList* hidden) const;
   QString videoPermissionState_ = QStringLiteral("Unavailable");
   QString videoPermissionDetail_ = QStringLiteral("Video permission is checked after joining.");
+  QString videoPermissionReason_;  // client's reason for Unavailable, if known
   bool localIsHost_ = false;
   std::shared_ptr<zc::OAuthClient> oauth_;
   bool useFake_ = false;

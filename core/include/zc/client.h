@@ -168,6 +168,9 @@ class Client {
 
   virtual void request_video_permission() = 0;
   virtual VideoPermissionState video_permission_state() const = 0;
+  // Why remote video is Unavailable when the cause is known (e.g. the meeting
+  // owner's account blocks local recording for host/co-host); empty otherwise.
+  virtual std::string video_permission_reason() const { return {}; }
 
   virtual void set_mic_muted(bool muted) = 0;
   virtual void set_video_on(bool on) = 0;
