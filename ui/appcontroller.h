@@ -98,6 +98,8 @@ class AppController final : public QObject,
   Q_PROPERTY(QString aiCompanionStatus READ aiCompanionStatus NOTIFY aiCompanionChanged)
   Q_PROPERTY(QString aiCompanionLabel READ aiCompanionLabel NOTIFY aiCompanionChanged)
   Q_PROPERTY(QString aiCompanionHint READ aiCompanionHint NOTIFY aiCompanionChanged)
+  // What A / the AI status button does next: "A: stop summary" or "A: start summary".
+  Q_PROPERTY(QString aiCompanionAction READ aiCompanionAction NOTIFY aiCompanionChanged)
   Q_PROPERTY(QString aiDetail READ aiDetail NOTIFY aiCompanionChanged)
   Q_PROPERTY(QVariantList microphones READ microphones NOTIFY audioDevicesChanged)
   Q_PROPERTY(QVariantList speakers READ speakers NOTIFY audioDevicesChanged)
@@ -270,6 +272,9 @@ class AppController final : public QObject,
   QString aiCompanionStatus() const { return aiCompanionStatus_; }
   QString aiCompanionLabel() const { return aiCompanionLabel_; }
   QString aiCompanionHint() const { return aiCompanionHint_; }
+  QString aiCompanionAction() const {
+    return aiCompanionOn_ ? QStringLiteral("A: stop summary") : QStringLiteral("A: start summary");
+  }
   QString aiDetail() const { return aiDetail_; }
   QVariantList microphones() const { return microphones_; }
   QVariantList speakers() const { return speakers_; }
@@ -364,6 +369,8 @@ class AppController final : public QObject,
   Q_INVOKABLE void toggleHand();
   Q_INVOKABLE void sendChat(const QString& text);
   Q_INVOKABLE void enableAiCompanion();
+  Q_INVOKABLE void disableAiCompanion();
+  Q_INVOKABLE void toggleAiCompanion();
   Q_INVOKABLE void selectMicrophone(const QString& id);
   Q_INVOKABLE void selectSpeaker(const QString& id);
   Q_INVOKABLE QVariantMap parseMeetingInput(const QString& input) const;

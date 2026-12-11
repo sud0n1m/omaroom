@@ -102,6 +102,28 @@ class AiStatusTest : public QObject {
         << "smart_summary state=Unknown event=onMeetingStatusChanged call=none SDKError=none; "
            "meeting ended"
         << "On" << "Off" << "AI off" << false;
+    // disable_ai_companion(): stop is pending until the SDK leaves Started.
+    QTest::newRow("stop called")
+        << true
+        << "smart_summary state=Started event=disable_ai_companion call=StopSmartSummary SDKError=0 (SDKERR_SUCCESS); "
+           "stopping; awaiting the next smart summary state"
+        << "On" << "On" << "Summary stopping" << false;
+    QTest::newRow("stopped")
+        << false
+        << "smart_summary state=EnabledButNotStarted event=onSmartSummaryStateEnabledButNotStarted "
+           "call=none SDKError=none; enabled but not started; IsForRequest=false; "
+           "no action: enable_ai_companion not requested"
+        << "On" << "Off" << "Summary stopped" << false;
+    QTest::newRow("stop refused: not host")
+        << true
+        << "smart_summary state=Started event=disable_ai_companion call=none SDKError=none; "
+           "only the host can stop the summary"
+        << "On" << "On" << "Summary running" << true;
+    QTest::newRow("stop failed")
+        << true
+        << "smart_summary state=Started event=disable_ai_companion call=TurnOffAllAICompanions SDKError=12 (SDKERR_NO_PERMISSION); "
+           "stop failed"
+        << "On" << "On" << "Summary running" << true;
     QTest::newRow("legacy keywords: awaiting")
         << false << "TurnOnAllAICompanions SDKError=0; awaiting activation"
         << "Off" << "Requested" << "AI requested" << false;
@@ -142,6 +164,13 @@ class AiStatusTest : public QObject {
 
   // The fake client's enable_ai_companion() sequence (core/src/fake_client.cpp)
   // must read Off, then Requested throughout, then On.
+  void stopRefusalHintIsTheNote() {
+    const auto s = aiCompanionStatusFromDetail(true, QStringLiteral(
+        "smart_summary state=Started event=disable_ai_companion call=none SDKError=none; "
+        "only the host can stop the summary"), QStringLiteral("On"));
+    QCOMPARE(s.hint, QStringLiteral("only the host can stop the summary"));
+  }
+
   void fakeSequence() {
     const struct { bool on; const char* detail; const char* status; } steps[] = {
         {false, "smart_summary state=SupportedButDisabled event=onSmartSummaryStateSupportedButDisabled "

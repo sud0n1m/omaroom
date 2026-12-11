@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace zc::detail {
 
@@ -21,6 +22,18 @@ SmartSummaryAction smart_summary_action(SmartSummaryState s, bool requested);
 bool smart_summary_auto_approve(bool requested, bool host);
 // User-facing meaning of a state, naming the Zoom setting involved.
 std::string smart_summary_note(SmartSummaryState s);
+
+// disable_ai_companion() stop paths, tried in order until one succeeds: the
+// Started state's IMeetingStopSmartSummaryHandler, the helper's
+// StopSmartSummary, then TurnOffAllAICompanions(false) (never deletes assets).
+enum class SmartStopCall : uint8_t { StopHandler, HelperStop, TurnOffAll };
+// on_ai_companion call= name, e.g. "StopSmartSummary".
+const char* smart_stop_call_name(SmartStopCall c);
+// Empty when this user may not stop (not host/co-host) or no path exists.
+std::vector<SmartStopCall> smart_summary_stop_plan(bool host_role, bool has_stop_handler,
+                                                   bool has_helper, bool can_turn_off_all);
+// Note reported, with no SDK call, when the stop plan is empty.
+std::string smart_summary_stop_refusal(bool host_role);
 
 // One on_ai_companion detail. `call` empty means no SDK call was made.
 struct SmartSummaryReport {

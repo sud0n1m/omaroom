@@ -1142,6 +1142,17 @@ class KeysTest : public QObject {
     QTRY_VERIFY(!pane->isVisible());
     QTest::keyClick(window, Qt::Key_A);
     QTRY_COMPARE(controller.aiCompanionStatus(), "On");
+    QCOMPARE(controller.aiCompanionAction(), QStringLiteral("A: stop summary"));
+    // A toggles: with the summary running (already on at join for a host)
+    // the second press stops it instead of reporting "already on".
+    QTest::keyClick(window, Qt::Key_A);
+    QTRY_COMPARE(controller.aiCompanionStatus(), "Off");
+    QCOMPARE(controller.aiCompanionLabel(), QStringLiteral("Summary stopped"));
+    QCOMPARE(controller.aiCompanionAction(), QStringLiteral("A: start summary"));
+    auto* ai = findVisible(window->contentItem(), "aiStatusButton");
+    QVERIFY(ai);
+    QVERIFY(QMetaObject::invokeMethod(ai, "clicked"));  // the button toggles the same way
+    QTRY_COMPARE(controller.aiCompanionStatus(), "On");
   }
   void meetingFold() {
     AppController controller(true);

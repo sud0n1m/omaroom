@@ -1136,6 +1136,21 @@ void AppController::enableAiCompanion() {
   }
 }
 
+void AppController::disableAiCompanion() {
+  if (client_ && inMeeting()) {
+    client_->disable_ai_companion();
+  }
+}
+
+// A and the AI status button: stop a running summary, otherwise start one.
+void AppController::toggleAiCompanion() {
+  if (aiCompanionOn_) {
+    disableAiCompanion();
+  } else {
+    enableAiCompanion();
+  }
+}
+
 void AppController::selectCamera(const QString& id) {
   if (!client_) return;
   cameraError_.clear();

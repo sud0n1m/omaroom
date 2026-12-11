@@ -174,15 +174,35 @@ class FakeClient final : public Client {
   void raise_hand(bool up) override { post([this, up] { if (ready()) { people_[0].hand_raised = up; participants(); } }); }
   // Walks ZoomClient's smart summary flow as host: SupportedButDisabled ->
   // EnableSmartSummary -> EnabledButNotStarted -> StartSmartSummary -> Started.
+  // After a stop it resumes at EnabledButNotStarted -> StartSmartSummary.
   void enable_ai_companion() override { post([this] {
     if (!ready()) { ai_report("enable_ai_companion", "", "AI Companion unavailable outside meeting"); return; }
     if (smart_ == detail::SmartSummaryState::Started) { ai_report("enable_ai_companion", "", "meeting summary is running; already on"); return; }
-    ai_report("enable_ai_companion", "EnableSmartSummary", "IsForRequest=false; enabling; awaiting EnabledButNotStarted (fake)");
-    smart_ = detail::SmartSummaryState::EnabledButNotStarted;
-    ai_report("onSmartSummaryStateEnabledButNotStarted", "", "enabled but not started; IsForRequest=false (fake)");
-    ai_report("onSmartSummaryStateEnabledButNotStarted", "StartSmartSummary", "IsForRequest=false; starting; awaiting Started (fake)");
+    std::string event = "enable_ai_companion";
+    if (smart_ != detail::SmartSummaryState::EnabledButNotStarted) {
+      ai_report(event, "EnableSmartSummary", "IsForRequest=false; enabling; awaiting EnabledButNotStarted (fake)");
+      smart_ = detail::SmartSummaryState::EnabledButNotStarted;
+      event = "onSmartSummaryStateEnabledButNotStarted";
+      ai_report(event, "", "enabled but not started; IsForRequest=false (fake)");
+    }
+    ai_report(event, "StartSmartSummary", "IsForRequest=false; starting; awaiting Started (fake)");
     smart_ = detail::SmartSummaryState::Started; ai_ = true;
     ai_report("onSmartSummaryStateStarted", "", "meeting summary is running (fake)");
+  }); }
+  // Walks ZoomClient's stop as host/co-host: the Started state's stop handler
+  // -> EnabledButNotStarted, not restarted. Participants make no call.
+  void disable_ai_companion() override { post([this] {
+    const std::string event = "disable_ai_companion";
+    if (!ready()) { ai_report(event, "", "AI Companion unavailable outside meeting"); return; }
+    const bool host = people_[0].is_host || people_[0].is_cohost;
+    const bool running = smart_ == detail::SmartSummaryState::Started;
+    if (host && !running) { ai_report(event, "", detail::smart_summary_note(smart_) + "; meeting summary is not running; nothing to stop"); return; }
+    const auto plan = detail::smart_summary_stop_plan(host, running, true, host);
+    if (plan.empty()) { ai_report(event, "", detail::smart_summary_stop_refusal(host)); return; }
+    ai_report(event, detail::smart_stop_call_name(plan.front()), "stopping; awaiting the next smart summary state (fake)");
+    smart_ = detail::SmartSummaryState::EnabledButNotStarted; ai_ = false;
+    ai_report("onSmartSummaryStateEnabledButNotStarted", "",
+              "enabled but not started; IsForRequest=false; no action: enable_ai_companion not requested (fake)");
   }); }
   void set_media_settings(const MediaSettings& settings) override { post([this,settings] {
     std::string selectedName;

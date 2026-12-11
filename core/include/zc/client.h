@@ -221,6 +221,10 @@ class Client {
   // Turn on Zoom AI Companion (summary/transcript). Host/co-host only;
   // otherwise asks the host. Result arrives via on_ai_companion.
   virtual void enable_ai_companion() = 0;
+  // Stop the running meeting summary. Host/co-host only (otherwise reports
+  // "only the host can stop the summary" without an SDK call); never deletes
+  // meeting assets. Result arrives via on_ai_companion.
+  virtual void disable_ai_companion() = 0;
 
   // Host/co-host: while on, admit everyone in the waiting room now and on
   // arrival. May be set before join; applies once this user is host/co-host.

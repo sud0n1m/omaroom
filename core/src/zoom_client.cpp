@@ -560,6 +560,38 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
       ai_call(event,"RequestTurnOnAllAICompanions",result,std::string("smart summary helper null; ")+(result==SDKERR_SUCCESS?"awaiting host response":"request failed"));
     }
   }); }
+  void disable_ai_companion() override { post([this] {
+    const std::string event="disable_ai_companion";
+    if (!ready()) { ai_note(event,"AI Companion unavailable outside meeting"); return; }
+    if (!ai_) { ai_note(event,"GetMeetingAICompanionController returned null"); return; }
+    const bool host=host_role();
+    const auto s=smart_state_.load();
+    if (host && smart_ && s!=SmartState::Started && s!=SmartState::Unknown) {
+      ai_note(event,detail::smart_summary_note(s)+"; meeting summary is not running; nothing to stop"); return;
+    }
+    // Never queried for participants. IMeetingSmartSummaryHelper is deprecated
+    // but is the only helper with StopSmartSummary; used only as a fallback.
+    auto* legacy=host?ai_->GetMeetingSmartSummaryHelper():nullptr;
+    const bool can_off=host && ai_->CanTurnOffAllAICompanions();
+    const auto plan=detail::smart_summary_stop_plan(host,stop_handler_!=nullptr,legacy!=nullptr,can_off);
+    diagnostic(std::string("disable_ai_companion role=")+(host?"host/cohost":"participant")+" stop_handler="+(stop_handler_?"yes":"no")+
+      " smart_summary_helper(deprecated)="+(legacy?"yes":"no")+" CanTurnOffAllAICompanions="+(can_off?"true":"false"));
+    if (plan.empty()) { ai_note(event,detail::smart_summary_stop_refusal(host)); return; }
+    // Cleared first so the states that follow a stop never auto-start or auto-approve.
+    ai_requested_=false;
+    for (size_t i=0;i<plan.size();++i) {
+      const auto call=plan[i]; const char* name=detail::smart_stop_call_name(call);
+      // Handlers are valid only for the current state; a failed call may have changed it.
+      SDKError result=SDKERR_UNINITIALIZE;
+      if (call==detail::SmartStopCall::StopHandler) { if (stop_handler_) result=stop_handler_->StopSmartSummary(); }
+      else if (call==detail::SmartStopCall::HelperStop) result=legacy->StopSmartSummary();
+      else result=ai_->TurnOffAllAICompanions(false);
+      diagnostic(std::string(name)+" SDKError="+std::to_string(static_cast<int>(result))+" ("+error_name(result)+")");
+      const bool ok=result==SDKERR_SUCCESS, last=i+1==plan.size();
+      ai_call(event,name,result,ok?"stopping; awaiting the next smart summary state":last?"stop failed":"stop failed; trying the next stop path");
+      if (ok) return;
+    }
+  }); }
   std::vector<AudioDevice> mics() const override { std::lock_guard lock(devices_mutex_); return mics_; }
   std::vector<AudioDevice> speakers() const override { std::lock_guard lock(devices_mutex_); return speakers_; }
   std::vector<CameraDevice> cameras() const override { std::lock_guard lock(devices_mutex_); return cameras_; }
@@ -798,6 +830,7 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
   IMeetingAICompanionSmartSummaryHelper* smart_ = nullptr; bool ai_requested_ = false;
   std::atomic<SmartState> smart_state_{SmartState::Unknown};
   IMeetingEnableSmartSummaryHandler* enable_handler_ = nullptr; IMeetingStartSmartSummaryHandler* start_handler_ = nullptr;
+  IMeetingStopSmartSummaryHandler* stop_handler_ = nullptr;  // Started only; cleared on any other state and on leave
   bool starting_ = false, audio_only_ = false;
   bool authenticated_ = false;
   Clock::time_point authenticated_until_{};
@@ -949,15 +982,17 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
     if (std::this_thread::get_id()==worker_.get_id()) { fn(); return; }
     post([this,fn=std::move(fn)] { diagnostic("smart summary callback arrived off the worker thread; handler used after return"); fn(); });
   }
-  void smart_enter_state(SmartState s,IMeetingEnableSmartSummaryHandler* enable=nullptr,IMeetingStartSmartSummaryHandler* start=nullptr) {
-    smart_state_=s; enable_handler_=enable; start_handler_=start;
+  void smart_enter_state(SmartState s,IMeetingEnableSmartSummaryHandler* enable=nullptr,IMeetingStartSmartSummaryHandler* start=nullptr,
+                         IMeetingStopSmartSummaryHandler* stop=nullptr) {
+    smart_state_=s; enable_handler_=enable; start_handler_=start; stop_handler_=stop;
   }
   // Entering a state callback: record it, report it, act if requested.
-  void smart_enter(SmartState s,const std::string& event,IMeetingEnableSmartSummaryHandler* enable=nullptr,IMeetingStartSmartSummaryHandler* start=nullptr) {
+  void smart_enter(SmartState s,const std::string& event,IMeetingEnableSmartSummaryHandler* enable=nullptr,IMeetingStartSmartSummaryHandler* start=nullptr,
+                   IMeetingStopSmartSummaryHandler* stop=nullptr) {
     if (state_!=MeetingState::InMeeting || leave_requested_) {  // stale after leave; never act
       smart_enter_state(s); ai_note(event,detail::smart_summary_note(s)+"; ignored: not in meeting"); return;
     }
-    smart_enter_state(s,enable,start);
+    smart_enter_state(s,enable,start,stop);
     std::string note=detail::smart_summary_note(s);
     if (enable) note+=std::string("; IsForRequest=")+(enable->IsForRequest()?"true":"false");
     if (start) note+=std::string("; IsForRequest=")+(start->IsForRequest()?"true":"false");
@@ -1829,7 +1864,9 @@ class ZoomClient final : public Client, public sdk_detail::AuthEvents,
   void onSmartSummaryStateEnabledButNotStarted(IMeetingStartSmartSummaryHandler* handler) override { on_worker([this,handler] {
     smart_enter(SmartState::EnabledButNotStarted,"onSmartSummaryStateEnabledButNotStarted",nullptr,handler);
   }); }
-  void onSmartSummaryStateStarted(IMeetingStopSmartSummaryHandler*) override { on_worker([this] { smart_enter(SmartState::Started,"onSmartSummaryStateStarted"); }); }
+  void onSmartSummaryStateStarted(IMeetingStopSmartSummaryHandler* handler) override { on_worker([this,handler] {
+    smart_enter(SmartState::Started,"onSmartSummaryStateStarted",nullptr,nullptr,handler);
+  }); }
   void onFailedToStartSmartSummary(bool timeout) override { on_worker([this,timeout] {
     smart_enter_state(SmartState::FailedToStart);
     ai_note("onFailedToStartSmartSummary",std::string("bTimeout=")+(timeout?"true; timed out (host did not respond?)":"false; failed to start"));
